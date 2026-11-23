@@ -1,0 +1,201 @@
+.tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.tabs button {
+  padding: 7px 16px;
+  border: none;
+  border-radius: 7px;
+  background: none;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.tabs button:hover {
+  color: var(--text);
+}
+
+.tabs .tabActive {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  min-width: 1000px;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: 7px 10px;
+}
+
+.table tbody th {
+  text-align: left;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.table tbody tr:nth-child(even) th,
+.table tbody tr:nth-child(even) td:not(.gap):not(.oneYear) {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.groupRow th {
+  font-weight: 500;
+  font-style: italic;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.headRow th {
+  background: var(--surface-raised);
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+}
+
+.headRow th:first-child {
+  text-align: left;
+}
+
+.headRow .gap,
+.groupRow .gap {
+  background: none;
+}
+
+.oneYearHead {
+  color: var(--negative) !important;
+  font-style: italic;
+  font-weight: 700 !important;
+  text-align: right !important;
+}
+
+.posHead {
+  text-align: center;
+  width: 64px;
+}
+
+.posCell {
+  text-align: center;
+  width: 64px;
+  height: 30px;
+}
+
+.current {
+  background: rgba(142, 170, 203, 0.28) !important;
+}
+
+.box {
+  outline: 3px double var(--text-muted);
+  outline-offset: -4px;
+}
+
+.delta {
+  color: var(--negative);
+  font-weight: 700;
+}
+
+.gap {
+  width: 40px;
+  padding: 0 !important;
+}
+
+.num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.oneYear {
+  font-weight: 600;
+}
+
+.footerBody tr:first-child th,
+.footerBody tr:first-child td {
+  border-top: 2px solid var(--text-muted);
+}
+
+.footerBody tr:first-child .gap {
+  border-top: none;
+}
+
+.summaryRow th,
+.summaryRow td {
+  padding-top: 12px !important;
+  padding-bottom: 12px !important;
+}
+
+.inflationRow th {
+  text-align: right !important;
+  color: var(--text-muted);
+}
+
+.inflationRow td {
+  color: var(--text-muted);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px 48px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 0.85rem;
+}
+
+.legend ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.legendTitle {
+  font-style: italic;
+}
+
+.legendNote {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 22px;
+}

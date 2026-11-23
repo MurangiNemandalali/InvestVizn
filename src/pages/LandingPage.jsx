@@ -1,228 +1,222 @@
-import { useState } from "react";
+﻿import { useState } from "react";
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { PageHeader, Panel, StatCard, StatusMessage } from "../components/ui";
+import useAsyncData from "../hooks/useAsyncData";
+import { getMarketOverview } from "../services/dataService";
+import { formatDate, formatMonth, formatNumber, formatPercent } from "../utils/format";
 import styles from "./LandingPage.module.css";
+import { chartColors, chartTooltipStyle } from "../theme";
 
-const suggestedPrompts = [
-  "How is my portfolio performing?",
-  "Where am I overexposed?",
-  "Summarize this week's market moves",
+const RANGES = [
+  { id: "1Y", months: 12 },
+  { id: "3Y", months: 36 },
+  { id: "All", months: Infinity },
 ];
 
-const holdings = [
-  { ticker: "VOO", name: "Vanguard S&P 500 ETF", value: "$84,920", change: "+1.24%", tone: "copper" },
-  { ticker: "AAPL", name: "Apple Inc.", value: "$42,180", change: "+0.86%", tone: "sage" },
-  { ticker: "MSFT", name: "Microsoft Corp.", value: "$36,450", change: "+1.58%", tone: "blue" },
-];
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-function ArrowIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
-      <path d="M4.5 10h10.75m0 0-4.5-4.5m4.5 4.5-4.5 4.5" />
-    </svg>
-  );
+function formatIndicator({ value, format }) {
+  if (format === "percentPoint") return `${formatNumber(value, 1)}%`;
+  if (format === "currency") return `$${formatNumber(value)}`;
+  return formatNumber(value);
 }
 
-function SparkleIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
-      <path d="M10 2.5 11.8 8.2 17.5 10l-5.7 1.8L10 17.5l-1.8-5.7L2.5 10l5.7-1.8L10 2.5Z" />
-    </svg>
-  );
+function formatIndicatorChange({ change, format }) {
+  if (format === "percentPoint") return `${change > 0 ? "+" : ""}${formatNumber(change, 1)} pp`;
+  return formatPercent(change, 2, true);
+}
+
+function bp(change) {
+  const points = Math.round(change * 100);
+  return `${points > 0 ? "+" : ""}${points} bp`;
 }
 
 function LandingPage() {
-  const [prompt, setPrompt] = useState("");
-  const [submitted, setSubmitted] = useState("");
+  const { data, loading, error } = useAsyncData(getMarketOverview);
+  const [range, setRange] = useState("3Y");
 
-  function handleSubmit(event) {
-    event.preventDefault();
-    const question = prompt.trim();
-    if (!question) return;
-    setSubmitted(question);
-    setPrompt("");
-  }
+  if (!data) return <StatusMessage loading={loading} error={error} />;
+
+  const { fedFundsHistory, fomcDecisions, nextFomcMeeting, treasuryYieldCurve, keyIndicators, upcomingEvents } = data;
+  const latest = fedFundsHistory.at(-1);
+  const yearAgo = fedFundsHistory.at(-13);
+  const lastDecision = fomcDecisions.at(-1);
+  const daysToFomc = Math.round((new Date(nextFomcMeeting.date) - new Date(data.asOf)) / MS_PER_DAY);
+  const yield2y = treasuryYieldCurve.find((p) => p.tenor === "2Y").current;
+  const yield10y = treasuryYieldCurve.find((p) => p.tenor === "10Y").current;
+  const curveSpread = yield10y - yield2y;
+  const months = RANGES.find((r) => r.id === range).months;
+  const chartData = fedFundsHistory.slice(-Math.min(months, fedFundsHistory.length));
+  const indicatorGroups = Object.groupBy(keyIndicators, (i) => i.group);
 
   return (
-    <main className={styles.page}>
-      <header className={styles.topbar}>
-        <a className={styles.brand} href="#home" aria-label="InvestVizn home">
-          <span className={styles.brandMark} aria-hidden="true">i</span>
-          <span>Invest<span className={styles.brandAccent}>Vizn</span></span>
-        </a>
-        <nav className={styles.navigation} aria-label="Main navigation">
-          <a href="#overview">Overview</a>
-          <a href="#holdings">Holdings</a>
-          <a href="#insights">Insights</a>
-        </nav>
-        <button className={styles.profileButton} type="button" aria-label="Open profile menu">
-          <span className={styles.avatar}>J</span>
-          <span className={styles.profileName}>Jordan</span>
-          <span className={styles.chevron} aria-hidden="true">⌄</span>
-        </button>
-      </header>
+    <>
+      <PageHeader
+        title="Market Overview"
+        subtitle={`US rates and macro snapshot · as of ${formatDate(data.asOf)}`}
+        isSample={data.isSample}
+      />
 
-      <section className={styles.hero} id="home">
-        <div className={styles.heroGlow} aria-hidden="true" />
-        <div className={styles.heroContent}>
-          <div className={styles.eyebrow}>
-            <span className={styles.statusDot} />
-            YOUR WEALTH, IN A NEW LIGHT
-          </div>
-          <h1>
-            Good morning, Jordan.
-            <br />
-            <span>Let&apos;s make sense of it all.</span>
-          </h1>
-          <p className={styles.heroDescription}>
-            One thoughtful place to understand your portfolio, explore what&apos;s
-            possible, and feel confident about what comes next.
-          </p>
+      <div className={styles.statGrid}>
+        <StatCard
+          label="Fed Funds Target Range"
+          value={`${formatNumber(latest.lower)}–${formatNumber(latest.upper)}%`}
+          detail={`${bp(latest.upper - yearAgo.upper)} vs. 1 year ago`}
+          tone={latest.upper < yearAgo.upper ? "positive" : "negative"}
+        />
+        <StatCard
+          label="Effective Fed Funds Rate"
+          value={`${formatNumber(latest.effective)}%`}
+          detail="Volume-weighted overnight rate"
+        />
+        <StatCard
+          label="Last FOMC Decision"
+          value={bp(lastDecision.change)}
+          detail={formatDate(lastDecision.date)}
+          tone={lastDecision.change < 0 ? "positive" : "negative"}
+        />
+        <StatCard label="Next FOMC Meeting" value={nextFomcMeeting.label} detail={`In ${daysToFomc} days`} />
+        <StatCard
+          label="10Y – 2Y Spread"
+          value={bp(curveSpread)}
+          detail={curveSpread >= 0 ? "Curve is upward sloping" : "Curve is inverted"}
+          tone={curveSpread >= 0 ? "positive" : "negative"}
+        />
+      </div>
 
-          <form className={styles.promptForm} onSubmit={handleSubmit}>
-            <SparkleIcon />
-            <label className={styles.visuallyHidden} htmlFor="portfolio-prompt">
-              Ask about your portfolio
-            </label>
-            <input
-              id="portfolio-prompt"
-              type="text"
-              value={prompt}
-              onChange={(event) => setPrompt(event.target.value)}
-              placeholder="Ask anything about your portfolio..."
-            />
-            <button type="submit" aria-label="Send question" disabled={!prompt.trim()}>
-              <ArrowIcon />
-            </button>
-          </form>
-
-          {submitted ? (
-            <div className={styles.responseNote} role="status">
-              <span className={styles.responseSparkle}><SparkleIcon /></span>
-              <span>
-                <strong>That&apos;s a good question.</strong> Connect your accounts to get a
-                personalized answer to “{submitted}”.
-              </span>
-              <button type="button" onClick={() => setSubmitted("")} aria-label="Dismiss message">
-                ×
-              </button>
-            </div>
-          ) : (
-            <div className={styles.suggestions} aria-label="Suggested questions">
-              <span className={styles.suggestionsLabel}>TRY ASKING</span>
-              {suggestedPrompts.map((suggestion) => (
+      <div className={styles.twoColumn}>
+        <Panel
+          title="Fed Funds Rate History"
+          action={
+            <div className={styles.rangeToggle} role="group" aria-label="Chart range">
+              {RANGES.map((r) => (
                 <button
-                  className={styles.suggestion}
-                  key={suggestion}
+                  key={r.id}
                   type="button"
-                  onClick={() => setPrompt(suggestion)}
+                  className={r.id === range ? styles.rangeActive : ""}
+                  onClick={() => setRange(r.id)}
                 >
-                  {suggestion}
+                  {r.id}
                 </button>
               ))}
             </div>
-          )}
-        </div>
-      </section>
-
-      <section className={styles.portfolioSection} id="overview">
-        <div className={styles.sectionHeading}>
-          <div>
-            <span className={styles.sectionEyebrow}>A LITTLE CLARITY, AT A GLANCE</span>
-            <h2>Your portfolio</h2>
-          </div>
-          <span className={styles.sampleBadge}><span /> SAMPLE DATA</span>
-        </div>
-
-        <div className={styles.dashboardGrid}>
-          <article className={styles.balanceCard}>
-            <div className={styles.cardTopline}>
-              <span className={styles.cardLabel}>TOTAL INVESTED</span>
-              <button className={styles.moreButton} type="button" aria-label="More portfolio options">···</button>
-            </div>
-            <div className={styles.balanceAmount}>$248,560<span>.40</span></div>
-            <div className={styles.performance}>
-              <span className={styles.performanceBadge}>↗ 5.45%</span>
-              <span>+$12,840.20 this month</span>
-            </div>
-
-            <div className={styles.chart} aria-label="Portfolio value trending upward over the last six months">
-              <div className={styles.chartGuides} aria-hidden="true">
-                <span>$260k</span><span>$240k</span><span>$220k</span><span>$200k</span>
-              </div>
-              <svg className={styles.chartLine} viewBox="0 0 680 180" preserveAspectRatio="none" role="img" aria-label="Portfolio performance line chart">
+          }
+        >
+          <div className={styles.chart}>
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={chartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
                 <defs>
-                  <linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1">
-                    <stop offset="0%" stopColor="#c98663" stopOpacity=".22" />
-                    <stop offset="100%" stopColor="#c98663" stopOpacity="0" />
+                  <linearGradient id="fedFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={chartColors.accent} stopOpacity={0.35} />
+                    <stop offset="100%" stopColor={chartColors.accent} stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <path d="M0 148 C35 143 42 119 76 126 S121 135 151 112 S196 122 227 91 S272 108 303 83 S346 99 378 67 S423 80 454 57 S498 72 530 45 S572 58 603 31 S647 49 680 16 V180 H0Z" fill="url(#chartFill)" />
-                <path d="M0 148 C35 143 42 119 76 126 S121 135 151 112 S196 122 227 91 S272 108 303 83 S346 99 378 67 S423 80 454 57 S498 72 530 45 S572 58 603 31 S647 49 680 16" fill="none" stroke="#d49370" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
-                <circle cx="680" cy="16" r="5" fill="#d49370" />
-              </svg>
-              <div className={styles.chartMonths} aria-hidden="true">
-                <span>JUN</span><span>JUL</span><span>AUG</span><span>SEP</span><span>OCT</span><span>NOV</span>
-              </div>
-            </div>
-          </article>
+                <CartesianGrid stroke={chartColors.grid} vertical={false} />
+                <XAxis dataKey="date" tickFormatter={formatMonth} stroke={chartColors.muted} fontSize={12} minTickGap={24} />
+                <YAxis stroke={chartColors.muted} fontSize={12} tickFormatter={(v) => `${v}%`} domain={[0, "auto"]} />
+                <Tooltip
+                  contentStyle={chartTooltipStyle}
+                  labelFormatter={formatMonth}
+                  formatter={(value, name) => [`${formatNumber(value)}%`, name]}
+                />
+                <Legend />
+                <Area type="stepAfter" dataKey="upper" name="Target (upper)" stroke={chartColors.accent} fill="url(#fedFill)" strokeWidth={2} />
+                <Area type="stepAfter" dataKey="effective" name="Effective" stroke={chartColors.info} fill="none" strokeWidth={2} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </Panel>
 
-          <article className={styles.allocationCard}>
-            <div className={styles.cardTopline}>
-              <span className={styles.cardLabel}>ALLOCATION</span>
-              <span className={styles.mutedSmall}>By asset class</span>
-            </div>
-            <div className={styles.allocationContent}>
-              <div className={styles.donut} role="img" aria-label="Allocation: 58 percent equities, 24 percent bonds, 12 percent cash, 6 percent other">
-                <div className={styles.donutCenter}>
-                  <span>4</span>
-                  <small>ASSETS</small>
+        <Panel title={`Next FOMC · ${nextFomcMeeting.label}`}>
+          <p className={styles.muted}>Market-implied probabilities</p>
+          <ul className={styles.probabilityList}>
+            {nextFomcMeeting.probabilities.map((p) => (
+              <li key={p.outcome}>
+                <div className={styles.probabilityLabel}>
+                  <span>{p.outcome}</span>
+                  <strong>{formatPercent(p.probability, 0)}</strong>
                 </div>
-              </div>
-              <ul className={styles.legend}>
-                <li><span className={styles.legendDot} /> <span>Equities</span><strong>58%</strong></li>
-                <li><span className={`${styles.legendDot} ${styles.legendBond}`} /> <span>Bonds</span><strong>24%</strong></li>
-                <li><span className={`${styles.legendDot} ${styles.legendCash}`} /> <span>Cash</span><strong>12%</strong></li>
-                <li><span className={`${styles.legendDot} ${styles.legendOther}`} /> <span>Other</span><strong>6%</strong></li>
-              </ul>
-            </div>
-            <a className={styles.textLink} href="#holdings">Explore allocation <ArrowIcon /></a>
-          </article>
-        </div>
-      </section>
+                <div className={styles.bar}>
+                  <span style={{ width: `${p.probability * 100}%` }} />
+                </div>
+              </li>
+            ))}
+          </ul>
+          <h3 className={styles.subheading}>Recent decisions</h3>
+          <ul className={styles.decisionList}>
+            {fomcDecisions.slice(-5).reverse().map((d) => (
+              <li key={d.date}>
+                <span>{formatDate(d.date)}</span>
+                <span>{formatNumber(d.upper - 0.25)}–{formatNumber(d.upper)}%</span>
+                <span className={d.change < 0 ? styles.positive : styles.negative}>{bp(d.change)}</span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      </div>
 
-      <section className={styles.holdingsSection} id="holdings">
-        <div className={styles.sectionHeading}>
-          <div>
-            <span className={styles.sectionEyebrow}>THE BIG PICTURE, AND THE DETAILS</span>
-            <h2>Top holdings</h2>
+      <div className={styles.twoColumn}>
+        <Panel title="US Treasury Yield Curve">
+          <div className={styles.chart}>
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={treasuryYieldCurve} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                <CartesianGrid stroke={chartColors.grid} vertical={false} />
+                <XAxis dataKey="tenor" stroke={chartColors.muted} fontSize={12} />
+                <YAxis stroke={chartColors.muted} fontSize={12} tickFormatter={(v) => `${v}%`} domain={["auto", "auto"]} />
+                <Tooltip contentStyle={chartTooltipStyle} formatter={(value, name) => [`${formatNumber(value)}%`, name]} />
+                <Legend />
+                <Line type="monotone" dataKey="current" name="Current" stroke={chartColors.accent} strokeWidth={2} dot />
+                <Line type="monotone" dataKey="yearAgo" name="1 year ago" stroke={chartColors.muted} strokeDasharray="4 4" dot={false} />
+              </LineChart>
+            </ResponsiveContainer>
           </div>
-          <a className={styles.textLink} href="#insights">View all holdings <ArrowIcon /></a>
-        </div>
-        <div className={styles.holdingsCard}>
-          <div className={styles.holdingsHeader}>
-            <span>ASSET</span><span>VALUE</span><span>DAY CHANGE</span>
-          </div>
-          {holdings.map((holding) => (
-            <div className={styles.holdingRow} key={holding.ticker}>
-              <div className={styles.assetInfo}>
-                <span className={`${styles.assetIcon} ${styles[holding.tone]}`}>{holding.ticker.slice(0, 1)}</span>
-                <span><strong>{holding.ticker}</strong><small>{holding.name}</small></span>
-              </div>
-              <strong className={styles.assetValue}>{holding.value}</strong>
-              <span className={styles.assetChange}>{holding.change}</span>
+        </Panel>
+
+        <Panel title="Economic Calendar">
+          <ul className={styles.eventList}>
+            {upcomingEvents.map((e) => (
+              <li key={`${e.date}-${e.event}`}>
+                <span className={styles.eventDate}>{formatDate(e.date)}</span>
+                <span>{e.event}</span>
+                <span className={`${styles.tag} ${e.importance === "High" ? styles.tagHigh : ""}`}>{e.importance}</span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      </div>
+
+      <Panel title="Key Indicators">
+        <div className={styles.indicatorGroups}>
+          {Object.entries(indicatorGroups).map(([group, items]) => (
+            <div key={group}>
+              <h3 className={styles.subheading}>{group}</h3>
+              <ul className={styles.indicatorList}>
+                {items.map((item) => (
+                  <li key={item.id}>
+                    <span>{item.label}</span>
+                    <strong>{formatIndicator(item)}</strong>
+                    <span className={item.change >= 0 ? styles.positive : styles.negative}>
+                      {formatIndicatorChange(item)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </div>
           ))}
         </div>
-      </section>
-
-      <footer className={styles.footer} id="insights">
-        <a className={styles.brand} href="#home">
-          <span className={styles.brandMark} aria-hidden="true">i</span>
-          <span>Invest<span className={styles.brandAccent}>Vizn</span></span>
-        </a>
-        <span>A clearer view of your financial world.</span>
-        <span className={styles.footerNote}>A sample experience · Not financial advice</span>
-      </footer>
-    </main>
+      </Panel>
+    </>
   );
 }
 
