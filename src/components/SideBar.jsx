@@ -1,12 +1,12 @@
 import { Link, NavLink } from "react-router-dom";
 import { navItems } from "../navigation";
-import styles from "./TopBar.module.css";
+import styles from "./SideBar.module.css";
 
 const ctaPath = "/assistant";
 
-function TopBar() {
+function SideBar() {
   return (
-    <header className={styles.bar}>
+    <aside className={styles.sidebar} aria-label="Primary navigation">
       <Link to="/" className={styles.brand}>
         InvestVizn<span className={styles.dot}>.</span>
       </Link>
@@ -18,18 +18,23 @@ function TopBar() {
               key={item.to}
               to={item.to}
               end={item.end}
-              title={item.label}
+              aria-label={item.label}
               className={({ isActive }) => `${styles.link} ${isActive ? styles.active : ""}`}
             >
-              {item.short}
+              <span className={styles.icon} aria-hidden="true">{item.icon}</span>
+              <span>{item.short}</span>
             </NavLink>
           ))}
       </nav>
-      <NavLink to={ctaPath} className={({ isActive }) => `${styles.cta} ${isActive ? styles.ctaActive : ""}`}>
+      <NavLink
+        to={ctaPath}
+        className={({ isActive }) => `${styles.cta} ${isActive ? styles.ctaActive : ""}`}
+      >
+        <span className={styles.icon} aria-hidden="true">🤖</span>
         Ask AI
       </NavLink>
-    </header>
+    </aside>
   );
 }
 
-export default TopBar;
+export default SideBar;

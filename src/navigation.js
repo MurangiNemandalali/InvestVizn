@@ -42,6 +42,14 @@ export const navItems = [
     description: "Client profiles, mandates, allocation splits and fund manager line-ups.",
   },
   {
+    to: "/mandates",
+    short: "Fund Allocations",
+    section: "Oversight",
+    label: "Fund Manager Allocations",
+    icon: "💼",
+    description: "See which external managers hold each portfolio's assets and model assignment changes.",
+  },
+  {
     to: "/managers",
     short: "Fund Managers",
     section: "Oversight",
@@ -72,6 +80,14 @@ export const navItems = [
     label: "Schedule",
     icon: "📅",
     description: "Calendar with Google/Microsoft sync, meeting reminders and upcoming flights.",
+  },
+  {
+    to: "/builder",
+    short: "Chart Builder",
+    section: "Tools",
+    label: "Chart & Table Builder",
+    icon: "📊",
+    description: "Build a table, visualize its data and export it as a CSV.",
   },
   {
     to: "/assistant",

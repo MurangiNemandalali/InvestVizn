@@ -228,6 +228,87 @@
   margin: 8px 0 12px;
 }
 
+.scenarioNote,
+.editorHelp {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.scenarioNote {
+  margin: 0 0 16px;
+}
+
+.scenarioBadge {
+  padding: 3px 8px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-xs);
+  color: var(--accent);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+}
+
+.allocationEditor {
+  margin: 0 0 16px;
+}
+
+.editorActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.editorButton,
+.applyButton {
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+
+.applyButton {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.editorButton:hover,
+.applyButton:hover {
+  filter: brightness(1.12);
+}
+
+.editorHelp {
+  margin: 0 0 10px;
+}
+
+.editorTableWrap {
+  overflow-x: auto;
+  margin-bottom: 12px;
+}
+
+.editorTable tbody th {
+  font-size: 0.8rem;
+  text-transform: none;
+}
+
+.editorTable input {
+  width: 82px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  color: var(--text);
+}
+
+.editorError {
+  color: var(--negative);
+  font-size: 0.8rem;
+}
+
 .portfolioGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));

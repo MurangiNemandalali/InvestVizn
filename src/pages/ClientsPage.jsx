@@ -1,4 +1,5 @@
-﻿import { Link, useSearchParams } from "react-router-dom";
+﻿import { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { PageHeader, Panel, StatCard, StatusMessage } from "../components/ui";
 import useAsyncData from "../hooks/useAsyncData";
@@ -12,6 +13,7 @@ import {
   sumBy,
 } from "../utils/analytics";
 import { formatCurrencyCompact, formatDate, formatPercent } from "../utils/format";
+import { allocationToDraft, parseAllocationDraft } from "../utils/allocationScenario";
 import styles from "./ClientsPage.module.css";
 import { chartColors, chartTooltipStyle } from "../theme";
 
@@ -27,6 +29,7 @@ function tone(value) {
 function ClientsPage() {
   const { data, loading, error } = useAsyncData(getPortfolioBook);
   const [searchParams, setSearchParams] = useSearchParams();
+  const [scenarioAllocations, setScenarioAllocations] = useState({});
 
   if (!data) return <StatusMessage loading={loading} error={error} />;
 
@@ -40,7 +43,11 @@ function ClientsPage() {
   );
 
   const client = clients.find((c) => c.id === searchParams.get("client")) ?? clients[0];
-  const clientPortfolios = (portfoliosByClient[client.id] ?? []).toSorted((a, b) => b.aum - a.aum);
+  const clientPortfolios = (portfoliosByClient[client.id] ?? [])
+    .map((portfolio) => scenarioAllocations[portfolio.id]
+      ? { ...portfolio, allocation: scenarioAllocations[portfolio.id] }
+      : portfolio)
+    .toSorted((a, b) => b.aum - a.aum);
   const summary = performanceSummary(clientPortfolios);
   const allocation = aggregateBreakdown(clientPortfolios, "allocation", "assetClass", ["current", "target"]);
   const regionExposure = aggregateBreakdown(clientPortfolios, "regions", "region", ["weight"]);
@@ -141,7 +148,7 @@ function ClientsPage() {
               </ul>
             </Panel>
 
-            <Panel title="Asset Allocation">
+            <Panel title="Asset Allocation" action={clientPortfolios.some((p) => scenarioAllocations[p.id]) && <span className={styles.scenarioBadge}>Scenario</span>}>
               <div className={styles.allocationLayout}>
                 <div className={styles.donut}>
                   <ResponsiveContainer width="100%" height="100%">
@@ -229,6 +236,7 @@ function ClientsPage() {
           </div>
 
           <h2 className={styles.sectionTitle}>Portfolio Set-up</h2>
+          <p className={styles.scenarioNote}>Adjust a portfolio&apos;s current or target allocation to model a temporary scenario. Changes update this page&apos;s allocation and drift only; returns, holdings, regional exposure and other pages are unchanged. Scenarios are discarded when you leave or reload this page.</p>
           <div className={styles.portfolioGrid}>
             {clientPortfolios.map((p) => {
               const team = teamById[p.teamId];
@@ -258,10 +266,21 @@ function ClientsPage() {
                     {p.allocation.map((a) => (
                       <li key={a.assetClass}>
                         <span className={styles.swatch} style={{ background: ASSET_CLASS_COLORS[a.assetClass] }} />
-                        {a.assetClass} {formatPercent(a.current, 0)}
+                        {a.assetClass} {formatPercent(a.current, scenarioAllocations[p.id] ? 1 : 0)}
                       </li>
                     ))}
                   </ul>
+
+                  <AllocationEditor
+                    portfolio={p}
+                    isScenario={Boolean(scenarioAllocations[p.id])}
+                    onApply={(allocation) => setScenarioAllocations((current) => ({ ...current, [p.id]: allocation }))}
+                    onReset={() => setScenarioAllocations((current) => {
+                      const next = { ...current };
+                      delete next[p.id];
+                      return next;
+                    })}
+                  />
 
                   <div className={styles.metrics}>
                     <div>
@@ -334,6 +353,69 @@ function ClientsPage() {
         </div>
       </div>
     </>
+  );
+}
+
+function AllocationEditor({ portfolio, isScenario, onApply, onReset }) {
+  const [draft, setDraft] = useState(null);
+  const [error, setError] = useState("");
+
+  function startEditing() {
+    setDraft(allocationToDraft(portfolio.allocation));
+    setError("");
+  }
+
+  function save(event) {
+    event.preventDefault();
+    try {
+      onApply(parseAllocationDraft(draft));
+      setDraft(null);
+      setError("");
+    } catch (issue) {
+      setError(issue.message);
+    }
+  }
+
+  return (
+    <div className={styles.allocationEditor}>
+      <div className={styles.editorActions}>
+        {isScenario && <span className={styles.scenarioBadge}>Scenario</span>}
+        {!draft && <button type="button" className={styles.editorButton} onClick={startEditing}>Adjust allocation</button>}
+        {isScenario && !draft && <button type="button" className={styles.editorButton} onClick={onReset}>Reset scenario</button>}
+      </div>
+      {draft && <form onSubmit={save} noValidate>
+        <p className={styles.editorHelp}>Enter percentages from 0 to 100. Current and target columns must each total 100%.</p>
+        <div className={styles.editorTableWrap}>
+          <table className={`${styles.table} ${styles.editorTable}`}>
+            <thead><tr><th>Asset class</th><th>Current %</th><th>Target %</th></tr></thead>
+            <tbody>{draft.map((item, index) => <tr key={item.assetClass}>
+              <th scope="row">{item.assetClass}</th>
+              {["current", "target"].map((field) => <td key={field}>
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="any"
+                  required
+                  aria-label={`${portfolio.name}, ${item.assetClass}, ${field} percentage`}
+                  value={item[field]}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setDraft((current) => current.map((row, i) => i === index ? { ...row, [field]: value } : row));
+                    setError("");
+                  }}
+                />
+              </td>)}
+            </tr>)}</tbody>
+          </table>
+        </div>
+        {error && <p className={styles.editorError} role="alert">{error}</p>}
+        <div className={styles.editorActions}>
+          <button type="submit" className={styles.applyButton}>Apply scenario</button>
+          <button type="button" className={styles.editorButton} onClick={() => { setDraft(null); setError(""); }}>Cancel</button>
+        </div>
+      </form>}
+    </div>
   );
 }
 

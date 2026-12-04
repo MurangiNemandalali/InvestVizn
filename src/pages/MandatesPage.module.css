@@ -1,0 +1,213 @@
+.notice {
+  margin: 0 0 24px;
+  padding: 14px 16px;
+  border-left: 2px solid var(--accent);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.notice strong {
+  color: var(--text);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.filters label,
+.editRow label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.filters label {
+  min-width: 190px;
+  flex: 1;
+}
+
+.filters input,
+.filters select,
+.editRow input,
+.editRow select {
+  min-width: 0;
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.list {
+  display: grid;
+  gap: 16px;
+}
+
+.portfolioHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.portfolioHeader h2 {
+  font-size: 1.5rem;
+}
+
+.portfolioHeader p {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.portfolio a {
+  color: var(--text);
+}
+
+.portfolio a:hover {
+  color: var(--accent);
+}
+
+.actions,
+.editorActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.button,
+.primary {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+
+.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.button:hover:not(:disabled),
+.primary:hover {
+  filter: brightness(1.12);
+}
+
+.badge {
+  padding: 3px 8px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.table th,
+.table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.table th {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.numeric {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  margin-top: 16px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.totals strong {
+  color: var(--text);
+}
+
+.warning,
+.error {
+  color: var(--negative);
+  font-size: 0.85rem;
+}
+
+.empty,
+.helper {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.editor {
+  margin-bottom: 24px;
+}
+
+.helper {
+  margin: 0 0 16px;
+}
+
+.editRow {
+  display: grid;
+  grid-template-columns: minmax(180px, 2fr) minmax(130px, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.editorActions {
+  margin-top: 16px;
+}
+
+@media (max-width: 600px) {
+  .editRow {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 14px;
+  }
+}
